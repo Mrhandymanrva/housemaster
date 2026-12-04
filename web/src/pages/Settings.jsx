@@ -3,6 +3,7 @@ import FieldSetup from './FieldSetup.jsx';
 import Isn from './Isn.jsx';
 import Lists from './Setup.jsx';
 import Team from './Team.jsx';
+import HealthCheckSetup from './HealthCheckSetup.jsx';
 import { atLeast } from '../lib/roles.js';
 
 /**
@@ -14,13 +15,16 @@ import { atLeast } from '../lib/roles.js';
  * all configuration. One destination, four tabs, and the daily screens get the
  * sidebar to themselves.
  *
- * Nothing about them changed — the same four pages render here.
+ * Nothing about them changed — the same four pages render here. Home Health
+ * Check setup joined later as a fifth tab, for the same reason.
  */
 const TABS = [
   { key: 'field', label: 'Phone app', min: 'office',
     hint: 'What your people see on their phones.' },
   { key: 'isn', label: 'ISN link', min: 'office',
     hint: 'Where the jobs come from, and which inspector is which.' },
+  { key: 'healthcheck', label: 'Health Check', min: 'office',
+    hint: 'What the Home Health Check report says, where Mr. Handyman referrals go, and the checklist.' },
   { key: 'lists', label: 'Lists', min: 'admin',
     hint: 'The choices behind every dropdown in the app.' },
   { key: 'logins', label: 'Logins', min: 'admin',
@@ -53,6 +57,7 @@ export default function Settings({ user, tab, onTab }) {
 
       {here.key === 'field' && <FieldSetup />}
       {here.key === 'isn' && <Isn />}
+      {here.key === 'healthcheck' && <HealthCheckSetup user={user} />}
       {here.key === 'lists' && <Lists />}
       {here.key === 'logins' && <Team me={user} />}
     </div>

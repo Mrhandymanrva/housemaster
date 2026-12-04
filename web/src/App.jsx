@@ -14,6 +14,7 @@ import Radon from './pages/Radon.jsx';
 import Inbox from './pages/Inbox.jsx';
 import Settings from './pages/Settings.jsx';
 import Money from './pages/Money.jsx';
+import HealthChecks from './pages/HealthChecks.jsx';
 import CommandBar from './components/CommandBar.jsx';
 
 /*
@@ -39,6 +40,7 @@ const NAV = [
   ]],
   ['Work', [
     { key: 'radon',     label: 'Radon',           icon: 'gauge' },
+    { key: 'healthchecks', label: 'Health checks', icon: 'home' },
     { key: 'records',   label: 'Records',         icon: 'table' },
   ]],
   ['Setup', [
@@ -57,9 +59,10 @@ const PAGE = {
   calendar:  ['Calendar', "The month, out of the inspections already scheduled in ISN. Pick a name to see just their calendar."],
   attention: ['Needs attention', 'Everything with a date on it, soonest first. This list builds itself from your records.'],
   radon:     ['Radon', 'Sets in the field, results, chain of custody, and where each monitor stands on its quality checks.'],
+  healthchecks: ['Home Health Checks', 'Walkthroughs your inspectors ran on their phones: what they found, whether the homeowner got the report, and what went to Mr. Handyman.'],
   records:   ['Records', 'All the information you keep. Pick something to look at.'],
   inbox:     ['From the field', 'What your people sent in from their phones, waiting on you.'],
-  settings:  ['Settings', 'The parts you set up once and leave alone: the phone app, the ISN link, your dropdown lists, and who can sign in.'],
+  settings:  ['Settings', 'The parts you set up once and leave alone: the phone app, the ISN link, the Home Health Check, your dropdown lists, and who can sign in.'],
   money:     ['Money', 'What the branch booked, what has come in, and what the app can see it costing. Only you and your admins can open this.'],
 };
 
@@ -162,6 +165,7 @@ export default function App() {
           {here === 'calendar' && <Calendar />}
           {here === 'attention' && <Attention />}
           {here === 'radon' && <Radon />}
+          {here === 'healthchecks' && <HealthChecks />}
           {here === 'records' && <RecordsHub entities={cat} go={go} />}
           {here === 'inbox' && <Inbox onCount={setPending} />}
           {here === 'money' && allowed({ min: 'admin' }, user.role) && <Money />}

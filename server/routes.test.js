@@ -24,6 +24,8 @@ import users from './routes/users.js';
 import radon from './routes/radon.js';
 import attachments from './routes/attachments.js';
 import install from './routes/install.js';
+import homeChecks from './routes/homeChecks.js';
+import homeCheckPublic from './routes/homeCheckPublic.js';
 
 let pass = 0;
 const t = (name, fn) => { fn(); pass++; console.log('  ok  ' + name); };
@@ -115,6 +117,37 @@ t('the ways in and out are all there', () => {
   has(install, 'GET /', 'GET /qr.svg', 'GET /qr.png');
 });
 
+t('home health check serves the walkthrough, the office and the homeowner', () => {
+  has(homeChecks,
+    'GET /config', 'GET /orders', 'GET /', 'POST /', 'GET /:id',
+    'PUT /:id/findings', 'DELETE /:id/findings/:findingId',
+    'POST /:id/findings/:findingId/photos', 'DELETE /:id/findings/:findingId/photos/:photoId',
+    'POST /:id/complete', 'POST /:id/reopen', 'POST /:id/presented', 'POST /:id/satisfaction',
+    'PATCH /:id/customer', 'PATCH /:id/referral', 'POST /:id/send', 'POST /:id/referral/send',
+    'GET /:id/report', 'GET /:id/report.pdf',
+    'GET /admin/settings', 'PUT /admin/settings',
+    'GET /admin/checklist', 'POST /admin/checklist', 'PATCH /admin/checklist/:itemId');
+  has(homeCheckPublic, 'GET /:token', 'POST /:token/quote', 'GET /:token/report.pdf', 'GET /:token/photos/:photoId');
+});
+
+t('home health check puts its fixed paths ahead of /:id', () => {
+  // /config and /orders are one segment, exactly like /:id. Registered after
+  // it they would answer "no such Home Health Check".
+  const order = [...served(homeChecks)];
+  const at = (p) => order.indexOf(p);
+  assert.ok(at('GET /config') < at('GET /:id'), 'config before the wildcard');
+  assert.ok(at('GET /orders') < at('GET /:id'), 'orders before the wildcard');
+});
+
+t('home health check settings and checklist are changed by admins only', () => {
+  // requireRole hands back an anonymous function, so its presence is read off
+  // the stack's length: requireAuth, the role gate, then the handler.
+  for (const layer of homeChecks.stack) {
+    if (!layer.route || !layer.route.path.startsWith('/admin')) continue;
+    assert.equal(layer.route.stack.length, 3, `${layer.route.path} is missing its role gate`);
+  }
+});
+
 console.log('\nnothing answers without saying who is asking');
 
 t('every route but the install sheet is behind requireAuth', () => {
@@ -122,7 +155,7 @@ t('every route but the install sheet is behind requireAuth', () => {
   // exactly who needs it. Everything else has a gate, and a route that lost
   // one would be a worse bug than a route that went missing.
   for (const [name, router] of [['records', records], ['ops', ops], ['isn', isn],
-    ['users', users], ['radon', radon], ['attachments', attachments]]) {
+    ['users', users], ['radon', radon], ['attachments', attachments], ['homeChecks', homeChecks]]) {
     for (const layer of router.stack) {
       if (!layer.route) continue;
       const names = layer.route.stack.map((h) => h.name);
