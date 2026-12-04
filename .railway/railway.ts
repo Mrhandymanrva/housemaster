@@ -10,9 +10,9 @@ export default defineRailway(() => {
     start: "node server/index.js",
     healthcheck: "/api/health",
     healthcheckTimeout: 120,
-    // `railway config migrate` (CLI 5.71.0) drops these two from railway.json.
-    // The service's own dashboard setting is ON_FAILURE with 10 retries, so
-    // without them the cutover would quietly double the retry count.
+    // `railway config migrate` (CLI 5.71.0) dropped these two from the old
+    // railway.json. The service had ON_FAILURE with 10 retries of its own, so
+    // without them the move would have quietly doubled the retry count.
     deploy: { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 5 },
     replicas: { "sfo": 1 },
   });
