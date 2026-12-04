@@ -72,14 +72,33 @@ themselves in `schema_migrations`, so deploys are safe to repeat.
    Without the first one the app falls back to a local Postgres that does not
    exist inside the container, and the deploy fails its healthcheck with nothing
    listening. The deploy log says which address it tried.
-5. Deploy. Railway reads `railway.json`, builds the Dockerfile, and health-checks
-   `/api/health`.
+5. Deploy. Railway builds the Dockerfile and health-checks `/api/health`. Those
+   settings live on the service itself, written there from
+   `.railway/railway.ts` (see below).
 6. Open the URL and create the owner account on the sign-in screen. Do this as
    soon as the deploy goes green: until that account exists, anyone who reaches
    the URL could claim it. It closes permanently once one login exists.
 
 The server serves the API and the built desktop app from the same service, so
 there is one deployment and no CORS to manage.
+
+### Changing the deploy settings
+
+Build, start command, healthcheck and restart policy are declared in
+`.railway/railway.ts`. Railway does not read that file when it deploys: a
+change there does nothing until someone applies it. Edit the file, then run
+`railway config plan`, check it lists only what you meant, and run
+`railway config apply` (it redeploys). Environment variables are not managed
+there; set them on the service as before.
+
+`plan` always shows `restartPolicyType (null → "ON_FAILURE")` even straight
+after an apply. ON_FAILURE is Railway's default and it reports the default as
+null, so that line is noise; the deploy record shows ON_FAILURE in force.
+
+On Windows, `plan` and `apply` fail with "requires Railway CLI 5.42.1 or newer"
+whatever the version: the file's check runs `$env:_` to find the CLI. Run them
+from PowerShell after
+`$env:_ = "$env:APPDATA\npm\node_modules\@railway\cli\bin\railway.exe"`.
 
 ---
 
