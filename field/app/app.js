@@ -12,6 +12,7 @@
 import { decide, validateDeployment, advance, merge } from './qa-guard.js';
 import { installCard, installNudge } from './install.js';
 import { may } from './roles.js';
+import { createHealthCheck } from './healthCheck.js';
 
 const API = '/api';
 const LS = {
@@ -261,6 +262,9 @@ const el = (html) => {
   t.innerHTML = html.trim();
   return t.content.firstElementChild;
 };
+
+// The Home Health Check walkthrough lives in its own file; it shares these.
+const hhc = createHealthCheck({ api, el, esc, shrink, render, state });
 
 // --------------------------------------------------------------- screens
 function loginScreen() {
@@ -1082,6 +1086,10 @@ function homeScreen() {
     </div></div>`));
   }
 
+  // ----------------------------------------------------- health check
+  body.append(el('<div class="section-label">Walkthroughs</div>'));
+  body.append(hhc.homeTile());
+
   // --------------------------------------------------------------- tiles
   // may(), not includes(): a module's role list says who it was switched on
   // for, and the owner is never off. Asked as a membership test, outranking
@@ -1443,6 +1451,7 @@ function render() {
   if (state.route.name === 'jobs') { root.append(jobsScreen()); return; }
   if (state.route.name === 'kit') { root.append(kitScreen()); return; }
   if (state.route.name === 'claim') { root.append(claimScreen()); return; }
+  if (state.route.name === 'hhc') { root.append(hhc.screen()); return; }
   if (state.route.name === 'form') {
     const mod = state.modules.find((m) => m.key === state.route.key);
     if (mod) { root.append(formScreen(mod)); return; }

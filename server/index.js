@@ -18,6 +18,8 @@ import recordRoutes from './routes/records.js';
 import opsRoutes from './routes/ops.js';
 import radonRoutes from './routes/radon.js';
 import isnRoutes from './routes/isn.js';
+import homeCheckRoutes from './routes/homeChecks.js';
+import homeCheckPublic from './routes/homeCheckPublic.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -45,6 +47,7 @@ app.use('/api/attachments', attachmentRoutes);
 app.use('/api/ops', opsRoutes);
 app.use('/api/radon', radonRoutes);
 app.use('/api/isn', isnRoutes);
+app.use('/api/home-checks', homeCheckRoutes);
 app.use('/api/records', recordRoutes);
 
 // ---------------------------------------------------------------- the phone
@@ -76,6 +79,11 @@ app.get(/^\/phone(\/.*)?$/, (_req, res) => res.sendFile(path.join(phone, 'index.
 // How the phone gets there in the first place. Above the desktop app's
 // catch-all, which would otherwise answer /install with the React shell.
 app.use('/install', installRoutes);
+
+// A homeowner's Home Health Check report, by the link in their email. No
+// login — see routes/homeCheckPublic.js. Above the desktop app's catch-all,
+// which would otherwise answer /r/... with the React shell.
+app.use('/r', homeCheckPublic);
 
 // serve the built desktop app
 const web = path.join(__dirname, '..', 'web', 'dist');

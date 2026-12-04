@@ -174,7 +174,7 @@ body {
 .wide-tile .chev { font-size: 22px; color: var(--text-3); line-height: 1; }
 
 /* state at a glance, one chip per thing worth stopping for */
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.chips { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin-top: 7px; }
 .chip {
   font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 10px;
   background: var(--surface-3); color: var(--text-2);
@@ -182,7 +182,10 @@ body {
 .chip.bad  { background: var(--red-bg);   color: #8E251A; }
 .chip.warn { background: var(--amber-bg); color: var(--amber); }
 .chip.wait { background: var(--blue-bg);  color: #1E4E80; }
-.chip.ok   { background: var(--brand-bg); color: var(--brand-2); }
+/* .ok is also the green notice box further down, which would otherwise give
+   this chip its padding and margin and stretch every chip beside it. */
+.chip.ok   { background: var(--brand-bg); color: var(--brand-2);
+             padding: 3px 9px; margin-bottom: 0; font-size: 12px; border-radius: 10px; }
 
 /* ------------------------------------------------------ one piece of kit */
 .kit {
@@ -388,3 +391,93 @@ input:focus, select:focus, textarea:focus {
   font-size: 13px; color: var(--text-2);
 }
 .cond select { margin-top: 6px; }
+
+/* ------------------------------------------------------ home health check
+   One-handed, in a hallway. Buckets are full-width targets; the sheet comes
+   up from the bottom so the thumb never has to reach the top of the screen. */
+.hhc-tile { border-left-color: var(--brand); }
+.hhc-clock { font-size: 13px; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hhc-tabs {
+  position: sticky; top: calc(var(--safe-top) + 59px); z-index: 15;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 16px;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.hhc-tabs button {
+  min-height: 44px; border-radius: var(--r-sm); border: 1px solid var(--line-2);
+  background: var(--surface); font: inherit; font-weight: 650; color: var(--text-2);
+}
+.hhc-tabs button.on { background: var(--text); border-color: var(--text); color: #fff; }
+.hhc-tabs small { font-weight: 500; opacity: .75; margin-left: 4px; }
+.hhc-item { margin-bottom: 8px; }
+.hhc-item .chev { font-weight: 700; }
+.hhc-chip { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 10px; display: inline-block; }
+.hhc-safety {
+  font-size: 11px; font-weight: 700; color: var(--amber); background: var(--amber-bg);
+  padding: 1px 7px; border-radius: 8px;
+}
+.hhc-sheet {
+  position: fixed; inset: 0; z-index: 50; background: rgba(10, 18, 28, .45);
+  display: flex; flex-direction: column; justify-content: flex-end;
+}
+.hhc-panel {
+  background: var(--surface); border-radius: 20px 20px 0 0; max-height: 90vh; overflow-y: auto;
+  padding: 18px 16px calc(var(--safe-bottom) + 20px); max-width: 640px; width: 100%; margin: 0 auto;
+}
+.hhc-panel-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.hhc-panel-head > div { flex: 1; min-width: 0; }
+.hhc-panel-head h2 { margin: 0; font-size: 19px; }
+.hhc-panel-head p { margin: 4px 0 0; font-size: 14px; color: var(--text-2); }
+.hhc-bucket {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  padding: 11px 13px; margin-bottom: 8px; min-height: 60px;
+  border: 2px solid var(--line); border-radius: var(--r); background: var(--surface);
+  font: inherit; color: inherit;
+}
+.hhc-bucket.on { border-color: var(--text); background: var(--surface-2); }
+.hhc-bucket .dot {
+  flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 700;
+}
+.hhc-bucket b { display: block; font-size: 15.5px; }
+.hhc-bucket small { display: block; font-size: 13px; color: var(--text-2); }
+.hhc-photos { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin: 8px 0; }
+.hhc-photo { position: relative; flex: 0 0 auto; }
+.hhc-photo img { width: 128px; height: 96px; object-fit: cover; border-radius: var(--r-sm); display: block; border: 1px solid var(--line); }
+.hhc-photo button {
+  position: absolute; top: 4px; right: 4px; border: 0; border-radius: 7px;
+  background: rgba(0,0,0,.62); color: #fff; padding: 4px 8px; font: inherit; font-size: 12px;
+}
+.hhc-counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.hhc-counts div {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm);
+  padding: 10px 4px; text-align: center;
+}
+.hhc-counts b { display: block; font-size: 24px; line-height: 1.1; }
+.hhc-counts span { display: block; font-size: 11px; font-weight: 600; color: var(--text-2); line-height: 1.2; margin-top: 3px; }
+.hhc-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 14px; margin-bottom: 10px;
+}
+.hhc-card h3 { margin: 0 0 4px; font-size: 16px; }
+.hhc-card p { margin: 6px 0 0; font-size: 14.5px; }
+.hhc-rating { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.hhc-rating button {
+  min-height: 48px; border-radius: var(--r-sm); border: 2px solid var(--line-2);
+  background: var(--surface); font: inherit; font-weight: 700; color: var(--text-2);
+}
+.hhc-rating button.on { background: var(--text); border-color: var(--text); color: #fff; }
+/* Turned round to the homeowner: big type, nothing of ours on it. */
+.hhc-present { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; }
+.hhc-hero { background: var(--brand); color: #fff; border-radius: var(--r); padding: 22px 18px; margin: 6px 0 14px; }
+.hhc-hero small { text-transform: uppercase; letter-spacing: .12em; font-weight: 700; font-size: 11.5px; opacity: .85; }
+.hhc-hero h1 { margin: 4px 0 0; font-size: 26px; }
+.hhc-hero p { margin: 6px 0 0; opacity: .92; }
+.hhc-show { border: 2px solid; border-radius: var(--r); overflow: hidden; margin-bottom: 12px; background: var(--surface); }
+.hhc-show .band { padding: 8px 14px; font-weight: 700; font-size: 14px; }
+.hhc-show .in { padding: 14px; }
+.hhc-show h2 { margin: 0; font-size: 20px; }
+.hhc-show p { margin: 8px 0 0; font-size: 17px; line-height: 1.5; }
+.hhc-show img { width: 100%; max-height: 300px; object-fit: cover; border-radius: var(--r-sm); margin-top: 12px; display: block; }
+.hhc-fine { list-style: none; margin: 8px 0 0; padding: 0; }
+.hhc-fine li { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 16px; }
+.hhc-fine i { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 11px; }
