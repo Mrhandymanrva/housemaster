@@ -417,6 +417,26 @@ export function createHealthCheck({ api, el, esc, shrink, render, state }) {
     return card;
   }
 
+  /**
+   * The Mr. Handyman part of the review and sent screens. When Settings keep
+   * this report from offering a quote, say so here: the card itself vanishes
+   * when the switch is off, and a missing card is easy not to notice.
+   */
+  function handymanSection(body, c) {
+    const gaps = hc.data.quoteGaps || [];
+    const ref = referralCard(c);
+    if (!ref && !gaps.length) return;
+    body.append(el('<div class="section-label">Mr. Handyman</div>'));
+    if (gaps.length) {
+      body.append(el(`<div class="hhc-warn" role="status">
+        <b>The quote offer is not set up</b>
+        ${gaps.map((g) => `<p>${esc(g)}</p>`).join('')}
+        <p class="muted">Only an admin can change Settings. Let the office know.</p>
+      </div>`));
+    }
+    if (ref) body.append(ref);
+  }
+
   async function previewPdf() {
     try {
       const res = await fetch(`/api/home-checks/${check().id}/report.pdf`, {
@@ -464,8 +484,7 @@ export function createHealthCheck({ api, el, esc, shrink, render, state }) {
       body.append(card);
     }
 
-    const ref = referralCard(c);
-    if (ref) { body.append(el('<div class="section-label">Mr. Handyman</div>')); body.append(ref); }
+    handymanSection(body, c);
 
     // How the visit went — optional, a tap or two.
     body.append(el('<div class="section-label">How did the visit go? <span class="muted">optional</span></div>'));
@@ -582,8 +601,7 @@ export function createHealthCheck({ api, el, esc, shrink, render, state }) {
       <p class="muted">${esc(c.customer_email || '')}${c.sent_at ? ` · ${esc(new Date(c.sent_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}` : ''}</p>
     </div>`));
 
-    const ref = referralCard(c);
-    if (ref) { body.append(el('<div class="section-label">Mr. Handyman</div>')); body.append(ref); }
+    handymanSection(body, c);
 
     const asked = c.quote_requests || [];
     if (asked.length) {

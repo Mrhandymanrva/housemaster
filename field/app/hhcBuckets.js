@@ -106,3 +106,26 @@ export function referralBlockers(check, settings = {}) {
   if (!referredFindings(check.findings).length) out.push('No repairs are ticked to refer.');
   return out;
 }
+
+/**
+ * Setup gaps that keep THIS report from offering the homeowner a Mr. Handyman
+ * quote. Empty when the report has no repairs on it: there is nothing to quote,
+ * so nothing is missing. These are Settings problems, not inspector problems,
+ * so each one says where it is fixed.
+ */
+export function quoteOfferGaps(check, settings = {}) {
+  const repairs = (check.findings || []).filter((f) => isOpportunity(f.bucket)).length;
+  if (!repairs) return [];
+  const name = String(settings.handyman_name || '').trim() || 'Mr. Handyman';
+  const items = `${repairs} repair${repairs === 1 ? '' : 's'}`;
+  const out = [];
+  if (!settings.handyman_enabled) {
+    out.push(`This report will not offer a ${name} quote on its ${items}: "Offer repairs to ${name}" is switched off in Settings → Health Check.`);
+  } else if (!isEmail(settings.handyman_email || '')) {
+    out.push(`Quote requests from this report have nowhere to go: no ${name} email is saved in Settings → Health Check.`);
+  }
+  if (!String(settings.public_url || '').trim()) {
+    out.push('The report email and PDF cannot link to the online report, where the quote button is: "Address of this app" is blank in Settings → Health Check.');
+  }
+  return out;
+}

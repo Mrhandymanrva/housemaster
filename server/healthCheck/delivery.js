@@ -8,7 +8,7 @@
  * failure stays visible and can be retried rather than disappearing into a log.
  */
 import { sendEmail, emailStatus } from '../lib/email.js';
-import { referralBlockers, referredFindings, sendBlockers, isOpportunity, isEmail } from '../../field/app/hhcBuckets.js';
+import { referralBlockers, referredFindings, sendBlockers, quoteOfferGaps, isOpportunity, isEmail } from '../../field/app/hhcBuckets.js';
 import { buildReportModel } from './reportModel.js';
 import { renderReportPdf, reportFileName } from './reportPdf.js';
 import { renderEmailHtml, renderEmailText, reportEmailSubject, renderReferral } from './reportHtml.js';
@@ -23,6 +23,7 @@ export function deliveryStatus(check, settings) {
     email,
     sendBlockers: [...sendBlockers(check), ...(email.configured ? [] : [email.detail])],
     referralBlockers: [...referralBlockers(check, settings), ...(email.configured ? [] : [email.detail])],
+    quoteGaps: quoteOfferGaps(check, settings),
   };
 }
 

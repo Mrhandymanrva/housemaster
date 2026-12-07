@@ -130,9 +130,19 @@ function Detail({ id, onClose, onChanged }) {
                 </>
               )}
 
-              {d.handyman.enabled && repairs.length > 0 && (
+              {d.quoteGaps?.length > 0 && (
                 <>
                   <div className="section-label">Mr. Handyman</div>
+                  <div className="note warn" role="status" style={{ marginBottom: 10 }}>
+                    <b>The quote offer is not set up.</b>
+                    {d.quoteGaps.map((g) => <div key={g} style={{ marginTop: 4 }}>{g}</div>)}
+                  </div>
+                </>
+              )}
+
+              {d.handyman.enabled && repairs.length > 0 && (
+                <>
+                  {!(d.quoteGaps?.length > 0) && <div className="section-label">Mr. Handyman</div>}
                   <div className="sub" style={{ marginBottom: 10 }}>
                     {c.referral_consent_at
                       ? `The homeowner agreed to be contacted (recorded ${when(c.referral_consent_at)}). `
