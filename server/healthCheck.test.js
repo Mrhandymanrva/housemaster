@@ -8,7 +8,9 @@
 import assert from 'node:assert/strict';
 import {
   sendBlockers, referralBlockers, referredFindings, countByBucket, sortFindings, isOpportunity, isEmail,
+  quoteOfferGaps,
 } from '../field/app/hhcBuckets.js';
+import { deliveryStatus } from './healthCheck/delivery.js';
 import { buildNarrative, readableList } from './healthCheck/narrative.js';
 import { buildReportModel, reportLinks } from './healthCheck/reportModel.js';
 import { renderReportHtml, renderEmailHtml, renderEmailText, renderReferral, escapeHtml } from './healthCheck/reportHtml.js';
@@ -88,6 +90,55 @@ t('a referral needs the switch, an address, consent and something ticked', () =>
   assert.match(referralBlockers(check(), settings()).join(), /not agreed/);
   const none = check({ referral_consent_at: 'x', findings: check().findings.map((f) => ({ ...f, refer: false })) });
   assert.match(referralBlockers(none, settings()).join(), /No repairs are ticked/);
+});
+
+t('the quote-offer warning names each missing setting, and only those', () => {
+  // Fully set up: nothing to warn about.
+  assert.deepEqual(quoteOfferGaps(check(), settings()), []);
+
+  // The switch off: the 12-repair report in the field had exactly this.
+  const off = quoteOfferGaps(check(), settings({ handyman_enabled: false }));
+  assert.equal(off.length, 1);
+  assert.match(off[0], /will not offer a Mr\. Handyman quote on its 3 repairs/);
+  assert.match(off[0], /switched off in Settings → Health Check/);
+
+  // On, but no inbox (or a broken one): requests would have nowhere to go.
+  for (const handyman_email of ['', 'office at handyman']) {
+    const g = quoteOfferGaps(check(), settings({ handyman_email }));
+    assert.equal(g.length, 1, handyman_email);
+    assert.match(g[0], /no Mr\. Handyman email is saved/);
+  }
+
+  // No app address: the email and PDF cannot link to the quote button.
+  const blank = quoteOfferGaps(check(), settings({ public_url: '  ' }));
+  assert.equal(blank.length, 1);
+  assert.match(blank[0], /"Address of this app" is blank/);
+
+  // Both gaps at once are both reported; the off switch hides the email gap,
+  // because an inbox does nothing while the offer is off.
+  const both = quoteOfferGaps(check(), settings({ handyman_enabled: false, handyman_email: '', public_url: '' }));
+  assert.equal(both.length, 2);
+  assert.match(both.join(' '), /switched off/);
+  assert.match(both.join(' '), /Address of this app/);
+
+  // The name in Settings is the name in the warning.
+  assert.match(quoteOfferGaps(check(), settings({ handyman_enabled: false, handyman_name: 'Handy Co' }))[0],
+    /offer a Handy Co quote.*"Offer repairs to Handy Co"/);
+});
+
+t('no warning when the report has nothing to quote', () => {
+  const fine = check({ findings: check().findings.filter((f) => !isOpportunity(f.bucket)) });
+  assert.ok(fine.findings.length > 0, 'still has findings, just no repairs');
+  assert.deepEqual(quoteOfferGaps(fine, settings({ handyman_enabled: false, public_url: '' })), []);
+  assert.deepEqual(quoteOfferGaps(check({ findings: [] }), {}), []);
+  const one = check({ findings: [check().findings[1]] });
+  assert.match(quoteOfferGaps(one, settings({ handyman_enabled: false }))[0], /on its 1 repair:/);
+});
+
+t('the phone and desktop get the warning with every check they load', () => {
+  const s = settings({ handyman_enabled: false });
+  assert.deepEqual(deliveryStatus(check(), s).quoteGaps, quoteOfferGaps(check(), s));
+  assert.deepEqual(deliveryStatus(check(), settings()).quoteGaps, []);
 });
 
 t('email check refuses what is not an address', () => {

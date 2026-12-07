@@ -459,6 +459,10 @@ input:focus, select:focus, textarea:focus {
   padding: 14px; margin-bottom: 10px;
 }
 .hhc-card h3 { margin: 0 0 4px; font-size: 16px; }
+.hhc-warn { background: var(--amber-bg); color: #7A4A00; border-left: 4px solid var(--amber);
+            padding: 12px 14px; border-radius: var(--r-sm); font-size: 14.5px; margin-bottom: 12px; }
+.hhc-warn p { margin: 6px 0 0; }
+.hhc-warn .muted { color: #7A4A00; opacity: .8; }
 .hhc-card p { margin: 6px 0 0; font-size: 14.5px; }
 .hhc-rating { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .hhc-rating button {
