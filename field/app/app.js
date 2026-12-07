@@ -13,6 +13,7 @@ import { decide, validateDeployment, advance, merge } from './qa-guard.js';
 import { installCard, installNudge } from './install.js';
 import { may } from './roles.js';
 import { createHealthCheck } from './healthCheck.js';
+import { withDictation } from './dictate.js';
 
 const API = '/api';
 const LS = {
@@ -504,6 +505,7 @@ function kitScreen() {
       const ta = noteBox.querySelector('textarea');
       ta.value = state.draft.note || '';
       ta.oninput = (e) => { state.draft.note = e.target.value; };
+      withDictation(ta);
       form.append(noteBox);
 
       const save = el(`<button class="btn primary">${state.busy === item.id ? 'Saving…' : 'Save it'}</button>`);
@@ -1318,7 +1320,7 @@ function fieldControl(f, ctx = { mode: 'none' }) {
     const ta = el(`<textarea id="f_${esc(f.key)}"></textarea>`);
     ta.value = state.draft[f.key] || '';
     ta.oninput = (e) => set(e.target.value);
-    box.append(ta);
+    box.append(withDictation(ta));
 
   } else {
     const type = t === 'integer' || t === 'number' || t === 'currency' ? 'number'
