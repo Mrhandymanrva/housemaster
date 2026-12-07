@@ -481,3 +481,25 @@ input:focus, select:focus, textarea:focus {
 .hhc-fine { list-style: none; margin: 8px 0 0; padding: 0; }
 .hhc-fine li { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 16px; }
 .hhc-fine i { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 11px; }
+
+/* ------------------------------------------------------------ talk-to-text */
+.dictate-frame { position: relative; }
+.dictate.has-mic textarea { padding-right: 56px; }
+.dictate-btn {
+  position: absolute; right: 8px; bottom: 8px;
+  width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; padding: 0;
+  background: var(--surface-2); color: var(--text-2);
+  border: 1px solid var(--line-2);
+}
+.dictate-btn.on {
+  background: var(--red); color: #fff; border-color: var(--red);
+  animation: dictate-pulse 1.4s ease-in-out infinite;
+}
+@keyframes dictate-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(211, 58, 44, .45); }
+  50%      { box-shadow: 0 0 0 8px rgba(211, 58, 44, 0); }
+}
+.dictate-status { font-size: 13px; color: var(--text-2); margin-top: 6px; }
+.dictate-status:empty { display: none; }
+.dictate-status.problem { color: #8E251A; }

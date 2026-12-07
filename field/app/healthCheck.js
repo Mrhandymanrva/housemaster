@@ -17,6 +17,7 @@ import {
   BUCKETS, BUCKET_ORDER, ZONE_ORDER, ZONE_LABELS, STATUS_LABELS,
   sortFindings, isOpportunity, countByBucket, isEmail,
 } from './hhcBuckets.js';
+import { withDictation } from './dictate.js';
 
 export function createHealthCheck({ api, el, esc, shrink, render, state }) {
   const hc = {
@@ -306,6 +307,7 @@ export function createHealthCheck({ api, el, esc, shrink, render, state }) {
     </div>`);
     const ta = noteField.querySelector('textarea');
     ta.oninput = (e) => { hc.note = e.target.value; };
+    withDictation(ta);
     panel.append(noteField);
     // Tapping a bucket saves the note with it. Once graded, a changed note
     // needs its own button — saving on blur would race the bucket tap that
