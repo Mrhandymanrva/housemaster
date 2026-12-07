@@ -56,6 +56,24 @@ export const STATUS_LABELS = {
   sent: 'Report sent',
 };
 
+/**
+ * What the homeowner's report link shows. A sent report that was reopened to
+ * fix something is "updating" until it is sent again, not missing: the
+ * homeowner already has the email, and a "couldn't find it" page reads like
+ * the report was withdrawn.
+ */
+export function homeownerLinkState(check) {
+  if (!check) return 'missing';
+  if (check.status === 'sent') return 'live';
+  return check.sent_at ? 'updating' : 'missing';
+}
+
+/** The newest report email attempt, sent or failed, or null. */
+export function lastReportDelivery(check) {
+  const tries = (check.deliveries || []).filter((d) => d.channel === 'report');
+  return tries.length ? tries[tries.length - 1] : null;
+}
+
 export const isBucket = (b) => typeof b === 'string' && Object.prototype.hasOwnProperty.call(BUCKETS, b);
 export const bucketOf = (b) => BUCKETS[b] || BUCKETS.green;
 

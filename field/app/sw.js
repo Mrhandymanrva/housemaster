@@ -6,7 +6,7 @@
  * second stale copy behind it would be a second thing to reason about when a
  * tech says the form looks wrong.
  */
-const VERSION = 'hm-field-v19';
+const VERSION = 'hm-field-v20';
 const SHELL = [
   './', './index.html', './app.css', './app.js', './qa-guard.js', './roles.js', './install.js', './healthCheck.js', './hhcBuckets.js', './dictate.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png',
