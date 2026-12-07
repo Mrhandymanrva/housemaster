@@ -312,6 +312,7 @@ input:focus, select:focus, textarea:focus {
 }
 .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
 .btn.primary:disabled { opacity: .5; }
+.btn.danger { background: var(--red-bg); border-color: #E7B4AE; color: #8E251A; }
 .btn:active { transform: translateY(1px); }
 .foot { position: sticky; bottom: 0; background: var(--bg);
         padding: 12px 0 calc(var(--safe-bottom) + 12px); }

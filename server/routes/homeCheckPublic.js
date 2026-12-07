@@ -16,9 +16,15 @@ import * as store from '../healthCheck/store.js';
 import { buildReportModel } from '../healthCheck/reportModel.js';
 import { renderReportHtml, renderNotice } from '../healthCheck/reportHtml.js';
 import { buildPdf, sendReferral } from '../healthCheck/delivery.js';
+import { homeownerLinkState } from '../../field/app/hhcBuckets.js';
 
 const r = Router();
 r.use(express.urlencoded({ extended: false, limit: '20kb' }));
+
+const UPDATING = () => renderNotice(
+  'Your report is being updated',
+  'Your inspector is making a change to this report. You will get an email with the updated version shortly. Until then, the PDF attached to your email has the full report.',
+  200);
 
 const MISSING = () => renderNotice(
   'We couldn\'t find that report',
@@ -42,7 +48,9 @@ const FLASH = {
 
 r.get('/:token', wrap(async (req, res) => {
   const check = await store.getCheckByToken(req.params.token);
-  if (!check || check.status !== 'sent') return page(res, MISSING());
+  const linkState = homeownerLinkState(check);
+  if (linkState === 'updating') return page(res, UPDATING());
+  if (linkState !== 'live') return page(res, MISSING());
   const settings = await store.getSettings();
   const model = buildReportModel(check, settings);
   const flashKey = String(req.query.quote || '');

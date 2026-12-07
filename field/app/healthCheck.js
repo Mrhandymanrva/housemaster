@@ -15,7 +15,7 @@
  */
 import {
   BUCKETS, BUCKET_ORDER, ZONE_ORDER, ZONE_LABELS, STATUS_LABELS,
-  sortFindings, isOpportunity, countByBucket, isEmail,
+  sortFindings, isOpportunity, countByBucket, isEmail, lastReportDelivery,
 } from './hhcBuckets.js';
 import { withDictation } from './dictate.js';
 
@@ -46,9 +46,9 @@ export function createHealthCheck({ api, el, esc, shrink, render, state }) {
 
   function start() {
     state.route = { name: 'hhc' };
-    Object.assign(hc, { data: null, err: null, flash: null, manual: null, presenting: false, sheet: null });
+    Object.assign(hc, { data: null, err: null, flash: null, manual: null, presenting: false, sheet: null, sentFind: '', sentAll: false });
     render();
-    Promise.allSettled([api('/home-checks/orders'), api('/home-checks?scope=me&limit=15')]).then(([o, m]) => {
+    Promise.allSettled([api('/home-checks/orders'), api('/home-checks?scope=me&limit=100')]).then(([o, m]) => {
       hc.orders = o.status === 'fulfilled' ? o.value.orders : [];
       hc.mine = m.status === 'fulfilled' ? m.value.checks : [];
       if (o.status === 'rejected') hc.err = o.reason.message;
@@ -58,7 +58,7 @@ export function createHealthCheck({ api, el, esc, shrink, render, state }) {
 
   function open(id) {
     state.route = { name: 'hhc', id };
-    Object.assign(hc, { data: null, err: null, flash: null, sheet: null, presenting: false, email: null, rating: null, comment: '' });
+    Object.assign(hc, { data: null, err: null, flash: null, sheet: null, presenting: false, email: null, rating: null, comment: '', reopenArmed: false });
     render();
     api(`/home-checks/${id}`).then((d) => { hc.data = d; render(); })
       .catch((e) => { hc.err = e.message; render(); });
@@ -195,8 +195,72 @@ export function createHealthCheck({ api, el, esc, shrink, render, state }) {
       body.append(form);
     }
 
+    sentReports(body);
+
     wrap.append(body);
     return wrap;
+  }
+
+  const shortDate = (v) => (v ? new Date(v).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '');
+
+  /**
+   * Reports already sent: find one to send again, or reopen to fix. Newest
+   * first; ten show, the rest behind a button, and a search box once there
+   * are enough to need one.
+   */
+  function sentReports(body) {
+    const sent = (hc.mine || []).filter((c) => c.status === 'sent')
+      .sort((a, b) => String(b.sent_at || '').localeCompare(String(a.sent_at || '')));
+    if (!sent.length) return;
+    body.append(el(`<div class="section-label">Sent reports <span class="muted">${sent.length}</span></div>`));
+
+    const list = el('<div></div>');
+    const draw = () => {
+      const q = (hc.sentFind || '').trim().toLowerCase();
+      const hits = q
+        ? sent.filter((c) => [c.customer_name, c.property_address, c.customer_email, c.order_number]
+          .some((v) => String(v || '').toLowerCase().includes(q)))
+        : sent;
+      const shown = hc.sentAll || q ? hits : hits.slice(0, 10);
+      list.replaceChildren();
+      if (!hits.length) list.append(el('<div class="muted" style="padding:8px 2px">No sent report matches that.</div>'));
+      for (const c of shown) {
+        const repairs = (c.findings || []).filter((f) => isOpportunity(f.bucket)).length;
+        const last = lastReportDelivery(c);
+        const asked = (c.quote_requests || []).length;
+        const t = el(`
+          <button class="wide-tile">
+            <div class="what">
+              <div class="name">${esc(c.customer_name || c.property_address || 'Homeowner')}</div>
+              <div class="muted">${esc([c.property_address, c.sent_at && `Sent ${shortDate(c.sent_at)}`].filter(Boolean).join(' · '))}</div>
+              <div class="chips">
+                ${last?.status === 'failed' ? '<span class="chip bad">Email failed</span>' : ''}
+                ${repairs ? `<span class="chip">${repairs} repair${repairs === 1 ? '' : 's'}</span>` : '<span class="chip">No repairs</span>'}
+                ${asked ? '<span class="chip ok">Asked for a quote</span>' : ''}
+              </div>
+            </div>
+            <div class="chev">›</div>
+          </button>`);
+        t.onclick = () => open(c.id);
+        list.append(t);
+      }
+      if (!q && !hc.sentAll && hits.length > shown.length) {
+        const more = el(`<button class="btn" style="margin-top:8px">Show all ${hits.length}</button>`);
+        more.onclick = () => { hc.sentAll = true; draw(); };
+        list.append(more);
+      }
+    };
+
+    if (sent.length > 10) {
+      const find = el('<div class="field" style="margin-bottom:8px"><input type="search" placeholder="Find by name, address or order #" /></div>');
+      const input = find.querySelector('input');
+      input.value = hc.sentFind || '';
+      // Redraw only the list, so the box keeps focus while typing.
+      input.oninput = (e) => { hc.sentFind = e.target.value; draw(); };
+      body.append(find);
+    }
+    draw();
+    body.append(list);
   }
 
   // ----------------------------------------------------------------- walk
@@ -206,7 +270,7 @@ export function createHealthCheck({ api, el, esc, shrink, render, state }) {
     const byItem = new Map((c.findings || []).map((f) => [f.item_id, f]));
     const wrap = el('<div></div>');
     wrap.append(top(c.customer_name || 'Walkthrough', start,
-      `<span class="hhc-clock">${byItem.size}/${c.checklist.length} · <b id="hhc-clock">${clock(elapsed())}</b></span>`));
+      `<span class="hhc-clock">${byItem.size}/${c.checklist.length} · ${c.sent_at ? '<b>Editing</b>' : `<b id="hhc-clock">${clock(elapsed())}</b>`}</span>`));
     if (!state.online) wrap.append(el('<div class="offline-bar">No signal — taps will not save until it comes back</div>'));
 
     const tabs = el('<div class="hhc-tabs"></div>');
@@ -608,17 +672,33 @@ export function createHealthCheck({ api, el, esc, shrink, render, state }) {
       body.append(el(`<div class="note">${esc(c.customer_name || 'The homeowner')} asked for a quote from their report link ${asked.length === 1 ? 'once' : `${asked.length} times`}.</div>`));
     }
 
-    const again = el('<button class="btn" style="margin-top:14px">Send the report again</button>');
+    const last = lastReportDelivery(c);
+    if (last?.status === 'failed') {
+      body.append(el(`<div class="banner">The last email to ${esc(last.target || 'the homeowner')} did not go${last.detail ? `: ${esc(last.detail)}` : '.'}</div>`));
+    }
+
+    const again = el(`<button class="btn" style="margin-top:14px">${hc.busy ? 'Sending…' : `Send again to ${esc(c.customer_email || 'the homeowner')}`}</button>`);
+    again.disabled = hc.busy;
     again.onclick = () => run(async () => {
       const out = await api(`/home-checks/${c.id}/send`, { method: 'POST', body: { force: true } });
       hc.data = out;
       if (out.ok) hc.flash = 'Sent again.'; else hc.err = out.blockers[0];
     });
-    const edit = el('<button class="btn" style="margin-top:10px">Reopen to make changes</button>');
-    edit.onclick = () => save('/reopen', 'POST');
+    // Reopening takes the homeowner's link to "being updated" until it is
+    // sent again, so it takes a second tap that says so.
+    const edit = el(`<button class="btn ${hc.reopenArmed ? 'danger' : ''}" style="margin-top:10px">${hc.reopenArmed ? 'Tap again to reopen' : 'Edit the report'}</button>`);
+    edit.onclick = () => {
+      if (!hc.reopenArmed) { hc.reopenArmed = true; render(); return; }
+      hc.reopenArmed = false;
+      save('/reopen', 'POST');
+    };
     const next = el('<button class="btn primary" style="margin-top:10px">Start another</button>');
     next.onclick = start;
-    body.append(again, edit, next);
+    body.append(again, edit);
+    if (hc.reopenArmed) {
+      body.append(el(`<div class="muted" style="margin-top:6px">Until you send it again, ${esc(c.customer_name || 'the homeowner')}'s report link will say it is being updated. Change the email address on the review screen if the report should go somewhere else.</div>`));
+    }
+    body.append(next);
     wrap.append(body);
     return wrap;
   }

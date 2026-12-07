@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import {
   sendBlockers, referralBlockers, referredFindings, countByBucket, sortFindings, isOpportunity, isEmail,
-  quoteOfferGaps,
+  quoteOfferGaps, homeownerLinkState, lastReportDelivery,
 } from '../field/app/hhcBuckets.js';
 import { deliveryStatus } from './healthCheck/delivery.js';
 import { buildNarrative, readableList } from './healthCheck/narrative.js';
@@ -124,6 +124,26 @@ t('the quote-offer warning names each missing setting, and only those', () => {
   // The name in Settings is the name in the warning.
   assert.match(quoteOfferGaps(check(), settings({ handyman_enabled: false, handyman_name: 'Handy Co' }))[0],
     /offer a Handy Co quote.*"Offer repairs to Handy Co"/);
+});
+
+t('the homeowner link: live when sent, updating when reopened after sending, missing before', () => {
+  assert.equal(homeownerLinkState(null), 'missing');
+  assert.equal(homeownerLinkState(check({ status: 'completed' })), 'missing', 'never sent: nothing to show yet');
+  assert.equal(homeownerLinkState(check({ status: 'sent', sent_at: '2026-12-07T15:00:00Z' })), 'live');
+  // Reopened to fix: the homeowner already has the email, so the report is not "missing".
+  for (const status of ['in_progress', 'completed']) {
+    assert.equal(homeownerLinkState(check({ status, sent_at: '2026-12-07T15:00:00Z' })), 'updating', status);
+  }
+});
+
+t('the newest report email attempt decides whether the phone flags a failure', () => {
+  assert.equal(lastReportDelivery(check()), null);
+  const d = (channel, status, at) => ({ channel, status, at, target: 'pat@example.com' });
+  // A failure later fixed by a resend is not a failure any more; a referral never counts.
+  const fixed = check({ deliveries: [d('report', 'failed', '1'), d('report', 'sent', '2'), d('referral', 'failed', '3')] });
+  assert.equal(lastReportDelivery(fixed).status, 'sent');
+  const broke = check({ deliveries: [d('report', 'sent', '1'), d('report', 'failed', '2')] });
+  assert.equal(lastReportDelivery(broke).status, 'failed');
 });
 
 t('no warning when the report has nothing to quote', () => {
